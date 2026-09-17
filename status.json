@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-09-17T00:08:58.261252",
+  "running": false,
+  "daily_pnl": 0.0,
+  "spot_positions": {
+    "LUNCUSDT": {
+      "entry": 4.987e-05,
+      "qty": 30078203.3286545,
+      "side": "Buy",
+      "highest": 4.987e-05
+    }
+  },
+  "perp_positions": {},
+  "usdt_balance": 10000.0,
+  "last_update": "2026-09-17T00:08:58.261260",
+  "last_heartbeat": 1789603738.261261
+}

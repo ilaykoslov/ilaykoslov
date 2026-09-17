@@ -1,0 +1,27 @@
+[
+  {
+    "symbol": "LUNCUSDT",
+    "action": "BUY",
+    "price": 4.987e-05,
+    "qty": 30078203.3286545,
+    "score": 4.2,
+    "market": "spot",
+    "timestamp": "2026-09-17T00:07:45.839058"
+  },
+  {
+    "symbol": "LUNCUSDT",
+    "action": "PANIC_CLOSE",
+    "pnl": 0.0,
+    "market": "spot",
+    "timestamp": "2026-09-17T00:08:57.773204"
+  },
+  {
+    "symbol": "LUNCUSDT",
+    "action": "BUY",
+    "price": 4.987e-05,
+    "qty": 30078203.3286545,
+    "score": 4.2,
+    "market": "spot",
+    "timestamp": "2026-09-17T00:08:58.172549"
+  }
+]

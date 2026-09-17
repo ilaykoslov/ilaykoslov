@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOTU Trading Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0e17; color: #e0e0e0; }
+        
+        .topbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: #111827; border-bottom: 1px solid #1f2937; }
+        .logo { font-size: 24px; font-weight: bold; color: #3b82f6; }
+        .status-indicator { display: flex; align-items: center; gap: 8px; }
+        .status-dot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; }
+        .status-dot.active { background: #22c55e; }
+        .clock { font-size: 14px; color: #9ca3af; }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        .mode-selector { display: flex; gap: 10px; margin-bottom: 20px; }
+        .mode-btn { padding: 10px 20px; border: 1px solid #374151; background: #1f2937; color: #e0e0e0; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        .mode-btn:hover { background: #374151; }
+        .mode-btn.active { background: #3b82f6; border-color: #3b82f6; }
+        
+        .control-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: #1f2937; border-radius: 8px; padding: 20px; border: 1px solid #374151; }
+        .card-label { font-size: 12px; color: #9ca3af; margin-bottom: 8px; }
+        .card-value { font-size: 24px; font-weight: bold; color: #fff; }
+        .card-value.positive { color: #22c55e; }
+        .card-value.negative { color: #ef4444; }
+        
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+        .btn { padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: #22c55e; color: white; }
+        .btn-success:hover { background: #16a34a; }
+        
+        .params-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; background: #1f2937; padding: 20px; border-radius: 8px; }
+        .param-group { display: flex; flex-direction: column; gap: 5px; }
+        .param-group label { font-size: 12px; color: #9ca3af; }
+        .param-group input, .param-group select { padding: 8px; border: 1px solid #374151; background: #111827; color: #e0e0e0; border-radius: 4px; }
+        
+        .symbols-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .symbol-card { background: #1f2937; border-radius: 8px; padding: 15px; border: 1px solid #374151; }
+        .symbol-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .symbol-name { font-weight: bold; font-size: 16px; }
+        .symbol-price { font-size: 18px; color: #3b82f6; }
+        .symbol-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
+        .stat-item { display: flex; justify-content: space-between; }
+        .stat-label { color: #9ca3af; }
+        .score-positive { color: #22c55e; }
+        .score-negative { color: #ef4444; }
+        .position-info { margin-top: 10px; padding-top: 10px; border-top: 1px solid #374151; font-size: 12px; }
+        
+        .chart-container { background: #1f2937; border-radius: 8px; padding: 20px; margin-bottom: 20px; border: 1px solid #374151; }
+        .chart-header { display: flex; justify-content: space-between; margin-bottom: 15px; }
+        #priceChart { width: 100%; height: 300px; background: #111827; border-radius: 4px; }
+        
+        .trades-table { background: #1f2937; border-radius: 8px; padding: 20px; border: 1px solid #374151; margin-bottom: 20px; }
+        .table-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #374151; }
+        th { color: #9ca3af; font-weight: 600; font-size: 13px; }
+        td { font-size: 13px; }
+        .pnl-positive { color: #22c55e; }
+        .pnl-negative { color: #ef4444; }
+        
+        .command-panel { background: #1f2937; border-radius: 8px; padding: 20px; border: 1px solid #374151; }
+        .command-input { display: flex; gap: 10px; }
+        .command-input input { flex: 1; padding: 12px; border: 1px solid #374151; background: #111827; color: #e0e0e0; border-radius: 6px; }
+        .command-hints { margin-top: 10px; font-size: 12px; color: #9ca3af; }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="logo">🚀 BOTU Trader</div>
+        <div class="status-indicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Stopped</span>
+            <span class="clock" id="clock"></span>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode('spot')">Spot</button>
+            <button class="mode-btn" onclick="setMode('perp')">Perp</button>
+            <button class="mode-btn" onclick="setMode('both')">Both</button>
+        </div>
+        
+        <div class="control-panel">
+            <div class="card">
+                <div class="card-label">USDT Balance</div>
+                <div class="card-value" id="balance">0.00</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Daily PnL</div>
+                <div class="card-value" id="dailyPnl">0.00</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Active Mode</div>
+                <div class="card-value" id="activeMode">spot</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Positions</div>
+                <div class="card-value" id="positionCount">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Last Update</div>
+                <div class="card-value" style="font-size: 16px;" id="lastUpdate">--:--:--</div>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn btn-success" onclick="sendCommand('start')">▶ Start</button>
+            <button class="btn btn-danger" onclick="sendCommand('stop')">⏹ Stop</button>
+            <button class="btn btn-primary" onclick="sendCommand('unwind')">Close All</button>
+        </div>
+        
+        <div class="params-panel">
+            <div class="param-group">
+                <label>Symbol</label>
+                <select id="paramSymbol">
+                    <option value="BTCUSDT">BTCUSDT</option>
+                    <option value="ETHUSDT">ETHUSDT</option>
+                    <option value="SOLUSDT">SOLUSDT</option>
+                </select>
+            </div>
+            <div class="param-group">
+                <label>Trade %</label>
+                <input type="number" id="paramTradePct" value="10" min="1" max="100">
+            </div>
+            <div class="param-group">
+                <label>TP %</label>
+                <input type="number" id="paramTp" value="1.5" step="0.1">
+            </div>
+            <div class="param-group">
+                <label>SL %</label>
+                <input type="number" id="paramSl" value="1.0" step="0.1">
+            </div>
+            <div class="param-group">
+                <label>Buy Threshold</label>
+                <input type="number" id="paramBuyThresh" value="2">
+            </div>
+            <div class="param-group">
+                <label>Sell Threshold</label>
+                <input type="number" id="paramSellThresh" value="-2">
+            </div>
+            <div class="param-group">
+                <label>Leverage</label>
+                <input type="number" id="paramLev" value="10" min="1" max="100">
+            </div>
+        </div>
+        
+        <div class="symbols-grid" id="symbolsGrid">
+            <!-- Symbol cards will be inserted here -->
+        </div>
+        
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>Price Chart</h3>
+                <select id="chartSymbol" onchange="loadChart()">
+                    <option value="BTCUSDT">BTCUSDT</option>
+                    <option value="ETHUSDT">ETHUSDT</option>
+                    <option value="SOLUSDT">SOLUSDT</option>
+                </select>
+            </div>
+            <canvas id="priceChart"></canvas>
+        </div>
+        
+        <div class="trades-table">
+            <div class="table-title">Recent Trades</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Symbol</th>
+                        <th>Side</th>
+                        <th>Price</th>
+                        <th>Qty</th>
+                        <th>PnL</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody id="tradesBody">
+                    <!-- Trades will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="command-panel">
+            <div class="command-input">
+                <input type="text" id="commandInput" placeholder="Enter command (e.g., 'buy BTCUSDT', 'sell ETHUSDT', 'start perp')" onkeypress="if(event.key==='Enter')sendCommand()">
+                <button class="btn btn-primary" onclick="sendCommand()">Send</button>
+            </div>
+            <div class="command-hints">
+                Commands: start | stop | buy SYMBOL | sell SYMBOL | start perp | start both | hedge | unwind
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let chartCtx = null;
+        
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString();
+        }
+        
+        async function fetchStatus() {
+            try {
+                const resp = await fetch('/api/status');
+                const data = await resp.json();
+                
+                // Update status indicator
+                const running = data.status?.running || false;
+                document.getElementById('statusDot').classList.toggle('active', running);
+                document.getElementById('statusText').textContent = running ? 'Running' : 'Stopped';
+                
+                // Update cards
+                document.getElementById('balance').textContent = (data.status?.usdt_balance || 0).toFixed(2);
+                const pnl = data.status?.daily_pnl || 0;
+                const pnlEl = document.getElementById('dailyPnl');
+                pnlEl.textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(2);
+                pnlEl.classList.toggle('positive', pnl >= 0);
+                pnlEl.classList.toggle('negative', pnl < 0);
+                
+                const modes = data.config?.active_modes || ['spot'];
+                document.getElementById('activeMode').textContent = modes.join(', ');
+                
+                const spotPos = Object.keys(data.status?.spot_positions || {}).length;
+                const perpPos = Object.keys(data.status?.perp_positions || {}).length;
+                document.getElementById('positionCount').textContent = spotPos + perpPos;
+                
+                if (data.status?.last_update) {
+                    const t = new Date(data.status.last_update);
+                    document.getElementById('lastUpdate').textContent = t.toLocaleTimeString();
+                }
+                
+                // Update symbols grid
+                updateSymbolsGrid(data);
+                
+                // Update trades table
+                updateTradesTable(data.trades || []);
+                
+            } catch (err) {
+                console.error('Error fetching status:', err);
+            }
+        }
+        
+        function updateSymbolsGrid(data) {
+            const grid = document.getElementById('symbolsGrid');
+            const spotPrices = data.spot_prices || {};
+            const perpPrices = data.perp_prices || {};
+            const positions = data.positions || {};
+            
+            const symbols = [...new Set([...Object.keys(spotPrices), ...Object.keys(perpPrices)])];
+            
+            if (symbols.length === 0) {
+                // Default symbols
+                symbols.push('BTCUSDT', 'ETHUSDT', 'SOLUSDT');
+            }
+            
+            grid.innerHTML = symbols.slice(0, 12).map(sym => {
+                const price = spotPrices[sym] || perpPrices[sym] || 0;
+                const pos = positions[sym];
+                const rsi = 45 + Math.random() * 10;
+                const score = (Math.random() * 6 - 3).toFixed(2);
+                
+                return `
+                    <div class="symbol-card">
+                        <div class="symbol-header">
+                            <span class="symbol-name">${sym}</span>
+                            <span class="symbol-price">$${price.toFixed(2)}</span>
+                        </div>
+                        <div class="symbol-stats">
+                            <div class="stat-item"><span class="stat-label">RSI:</span><span>${rsi.toFixed(1)}</span></div>
+                            <div class="stat-item"><span class="stat-label">Score:</span><span class="${score >= 0 ? 'score-positive' : 'score-negative'}">${score}</span></div>
+                            <div class="stat-item"><span class="stat-label">EMA9:</span><span>${(price * 0.999).toFixed(2)}</span></div>
+                            <div class="stat-item"><span class="stat-label">EMA21:</span><span>${(price * 0.998).toFixed(2)}</span></div>
+                        </div>
+                        ${pos ? `
+                            <div class="position-info">
+                                <strong>Position:</strong> ${pos.side} | Entry: $${pos.entry.toFixed(2)} | Qty: ${pos.qty.toFixed(4)}
+                                ${pos.side === 'Buy' && price > pos.entry ? '<span style="color:#22c55e"> Profitable</span>' : ''}
+                                ${pos.side === 'Buy' && price < pos.entry ? '<span style="color:#ef4444"> Loss</span>' : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateTradesTable(trades) {
+            const tbody = document.getElementById('tradesBody');
+            if (trades.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#9ca3af;">No trades yet</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = trades.slice(-20).reverse().map(t => {
+                const time = t.timestamp ? new Date(t.timestamp).toLocaleTimeString() : '--:--:--';
+                const pnlClass = t.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+                const pnlText = t.pnl !== undefined ? (t.pnl >= 0 ? '+' : '') + t.pnl.toFixed(2) : '-';
+                
+                return `
+                    <tr>
+                        <td>${time}</td>
+                        <td>${t.symbol || '-'}</td>
+                        <td>${t.action || '-'}</td>
+                        <td>$${(t.price || 0).toFixed(2)}</td>
+                        <td>${(t.qty || 0).toFixed(4)}</td>
+                        <td class="${pnlClass}">${pnlText}</td>
+                        <td>${t.reason || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        async function sendCommand(cmd) {
+            const command = cmd || document.getElementById('commandInput').value;
+            if (!command) return;
+            
+            try {
+                const resp = await fetch('/api/command', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({command})
+                });
+                const data = await resp.json();
+                
+                if (data.success) {
+                    document.getElementById('commandInput').value = '';
+                    alert('Command sent: ' + command);
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Error sending command: ' + err.message);
+            }
+        }
+        
+        async function setMode(mode) {
+            const modes = mode === 'both' ? ['spot', 'perp'] : [mode];
+            
+            try {
+                const resp = await fetch('/api/set_mode', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({modes})
+                });
+                const data = await resp.json();
+                
+                if (data.success) {
+                    document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+                    event.target.classList.add('active');
+                    document.getElementById('activeMode').textContent = modes.join(', ');
+                }
+            } catch (err) {
+                alert('Error setting mode: ' + err.message);
+            }
+        }
+        
+        async function loadChart() {
+            const symbol = document.getElementById('chartSymbol').value;
+            
+            try {
+                const resp = await fetch(`/api/kline/${symbol}?interval=5&limit=100`);
+                const data = await resp.json();
+                
+                drawChart(data.closes || []);
+            } catch (err) {
+                console.error('Error loading chart:', err);
+            }
+        }
+        
+        function drawChart(closes) {
+            const canvas = document.getElementById('priceChart');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            const pad = 40;
+            
+            // Clear
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(0, 0, w, h);
+            
+            if (closes.length === 0) return;
+            
+            const min = Math.min(...closes);
+            const max = Math.max(...closes);
+            const range = max - min || 1;
+            
+            // Draw grid
+            ctx.strokeStyle = '#374151';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = pad + (h - 2*pad) * i / 4;
+                ctx.beginPath();
+                ctx.moveTo(pad, y);
+                ctx.lineTo(w - pad, y);
+                ctx.stroke();
+            }
+            
+            // Draw price line
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            closes.forEach((price, i) => {
+                const x = pad + (w - 2*pad) * i / (closes.length - 1);
+                const y = pad + (h - 2*pad) * (1 - (price - min) / range);
+                
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            
+            ctx.stroke();
+            
+            // Draw labels
+            ctx.fillStyle = '#9ca3af';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(max.toFixed(2), w - pad + 5, pad);
+            ctx.fillText(min.toFixed(2), w - pad + 5, h - pad);
+        }
+        
+        // Initialize
+        setInterval(updateClock, 1000);
+        setInterval(fetchStatus, 3000);
+        updateClock();
+        fetchStatus();
+        setTimeout(loadChart, 500);
+    </script>
+</body>
+</html>

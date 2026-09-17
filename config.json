@@ -1,0 +1,56 @@
+{
+  "base_url": "https://api-demo.bybit.com",
+  "paper_mode": true,
+  "market_type": "spot",
+  "spot_symbols": "auto",
+  "perp_symbols": "auto",
+  "symbol_filter": "USDT",
+  "top_symbols": 20,
+  "interval": "5",
+  "trade_percent": 15.0,
+  "daily_max_loss_percent": 15,
+  "take_profit_percent": 2.0,
+  "stop_loss_percent": 1.0,
+  "buy_threshold": 4.0,
+  "sell_threshold": -4.0,
+  "poll_seconds": 10,
+  "recv_window": 5000,
+  "paper_balance": 10000,
+  "perp_settings": {
+    "leverage": 10,
+    "margin_mode": "cross",
+    "position_mode": "hedge"
+  },
+  "strategy": "fomo_scalper",
+  "max_positions": 5,
+  "trailing_stop_percent": 0.5,
+  "min_profit_to_trail": 1.0,
+  "active_modes": [
+    "spot",
+    "perp"
+  ],
+  "cross_margin_settings": {
+    "auto_borrow": true,
+    "max_borrow_amount": 5000
+  },
+  "futures_settings": {
+    "leverage": 10,
+    "margin_mode": "cross",
+    "auto_add_margin": false,
+    "tp_sl_mode": "full"
+  },
+  "options_settings": {
+    "strategy": "buy_call_put",
+    "expiry_filter": "7d",
+    "min_volume": 100
+  },
+  "bot_mode": "manual",
+  "default_symbol": "BTCUSDT",
+  "taker_fee_percent": 0.055,
+  "cooldown_seconds": 300,
+  "dynamic_tp_sl": false,
+  "tp_atr_mult": 2.0,
+  "sl_atr_mult": 1.5,
+  "max_holding_minutes": 240,
+  "telegram_enabled": false
+}
