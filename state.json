@@ -1,0 +1,19 @@
+{
+  "running": false,
+  "day": "2026-09-17",
+  "daily_pnl": 0.0,
+  "spot_positions": {
+    "LUNCUSDT": {
+      "entry": 4.987e-05,
+      "qty": 30078203.3286545,
+      "side": "Buy",
+      "highest": 4.987e-05
+    }
+  },
+  "perp_positions": {},
+  "mode": "manual",
+  "hedge_mode": true,
+  "last_update": "2026-09-17T00:08:58.260917",
+  "cooldowns": {},
+  "config_mtime": 0
+}
