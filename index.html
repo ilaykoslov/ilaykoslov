@@ -4,39 +4,217 @@
 <meta charset="UTF-8">
 <title>Sayı Tahmin Oyunu</title>
 <style>
-  body { font-family: sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; background:#1a1a2e; color:#eee; }
-  .card { background:#16213e; padding:2rem; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.4); text-align:center; max-width:400px; width:90%; }
-  h1 { margin-top:0; }
-  input { padding:.5rem; font-size:1rem; width:80%; border-radius:6px; border:none; }
-  button { padding:.5rem 1rem; font-size:1rem; margin-top:.5rem; border:none; border-radius:6px; background:#0f3460; color:#fff; cursor:pointer; }
-  button:hover { background:#e94560; }
-  #msg { margin-top:1rem; min-height:1.5em; }
-  .stats { margin-top:1rem; font-size:.9rem; opacity:.8; }
+  :root { --bg:#1a1a2e; --card:#16213e; --accent:#e94560; --accent2:#0f3460; --text:#eee; --muted:#889; }
+  * { box-sizing:border-box; }
+  body { font-family:system-ui, sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; background:var(--bg); color:var(--text); transition:background .3s, color .3s; }
+  body.light { --bg:#f5f5f5; --card:#fff; --accent:#e94560; --accent2:#0066cc; --text:#222; --muted:#666; }
+  .card { background:var(--card); padding:2rem; border-radius:16px; box-shadow:0 12px 40px rgba(0,0,0,.35); text-align:center; max-width:440px; width:90%; border:1px solid rgba(255,255,255,.05); }
+  body.light .card { box-shadow:0 8px 24px rgba(0,0,0,.1); border:1px solid #ddd; }
+  h1 { margin:0 0 .5rem; font-size:1.8rem; }
+  .subtitle { color:var(--muted); margin-bottom:1.5rem; font-size:.95rem; }
+  .mode-select { display:flex; gap:.5rem; justify-content:center; margin-bottom:1rem; flex-wrap:wrap; }
+  .mode-btn { padding:.4rem .8rem; border:none; border-radius:20px; background:rgba(255,255,255,.08); color:var(--text); cursor:pointer; font-size:.85rem; transition:.2s; }
+  body.light .mode-btn { background:#eee; color:#222; }
+  .mode-btn.active, .mode-btn:hover { background:var(--accent); color:#fff; }
+  .input-row { display:flex; gap:.5rem; justify-content:center; margin-bottom:1rem; flex-wrap:wrap; }
+  input[type="number"] { padding:.6rem .8rem; font-size:1.1rem; width:140px; border-radius:8px; border:2px solid transparent; background:rgba(255,255,255,.06); color:var(--text); text-align:center; outline:none; }
+  body.light input { background:#f9f9f9; border-color:#ddd; }
+  input:focus { border-color:var(--accent); }
+  .btn-row { display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; margin-bottom:1rem; }
+  button { padding:.6rem 1.2rem; font-size:1rem; border:none; border-radius:8px; background:var(--accent2); color:#fff; cursor:pointer; transition:.2s; font-weight:600; }
+  button:hover { background:var(--accent); transform:translateY(-1px); }
+  button:active { transform:translateY(0); }
+  button.secondary { background:rgba(255,255,255,.1); }
+  body.light button.secondary { background:#eee; color:#222; }
+  button.secondary:hover { background:var(--accent); color:#fff; }
+  #msg { margin:1rem 0; min-height:1.5em; font-size:1.1rem; font-weight:500; }
+  .stats { display:flex; justify-content:center; gap:1.5rem; margin-top:1rem; font-size:.9rem; color:var(--muted); flex-wrap:wrap; }
+  .stat { display:flex; align-items:center; gap:.4rem; }
+  .stat strong { color:var(--text); }
+  .history { margin-top:1.5rem; text-align:left; max-height:180px; overflow-y:auto; }
+  .history h3 { font-size:.85rem; color:var(--muted); margin:0 0 .5rem; text-transform:uppercase; letter-spacing:.5px; }
+  .history-item { display:flex; justify-content:space-between; padding:.3rem .5rem; border-radius:6px; font-size:.9rem; font-family:monospace; }
+  .history-item.low { background:rgba(76,175,80,.15); }
+  .history-item.high { background:rgba(244,67,54,.15); }
+  .history-item.correct { background:rgba(233,69,96,.25); font-weight:bold; }
+  .footer { margin-top:1.5rem; display:flex; justify-content:space-between; align-items:center; font-size:.8rem; color:var(--muted); }
+  .theme-toggle { background:none; border:none; color:var(--text); cursor:pointer; font-size:1.2rem; padding:.3rem; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .shake { animation:shake .4s; }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.05)} 100%{transform:scale(1)} }
+  .pop { animation:pop .3s; }
+  .confetti { position:fixed; top:-10px; pointer-events:none; font-size:1.5rem; animation:fall 3s linear forwards; z-index:100; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(720deg); opacity:0; } }
 </style>
 </head>
 <body>
 <div class="card">
   <h1>🎯 Sayı Tahmin Oyunu</h1>
-  <p>1 ile 100 arasında bir sayı tuttum. Tahmin et!</p>
-  <input type="number" id="guess" min="1" max="100" />
-  <br>
-  <button onclick="check()">Tahmin Et</button>
-  <button onclick="reset()">Yeni Oyun</button>
+  <p class="subtitle">Seviye seç, tahmin et, rekor kır!</p>
+
+  <div class="mode-select" id="modeSelect">
+    <button class="mode-btn active" data-mode="easy">Kolay (1-50, ∞)</button>
+    <button class="mode-btn" data-mode="normal">Normal (1-100, ∞)</button>
+    <button class="mode-btn" data-mode="hard">Zor (1-200, 10)</button>
+    <button class="mode-btn" data-mode="extreme">Extreme (1-500, 7)</button>
+  </div>
+
+  <div class="input-row">
+    <input type="number" id="guess" placeholder="Tahmin" autocomplete="off" />
+  </div>
+
+  <div class="btn-row">
+    <button id="submitBtn" onclick="check()">Tahmin Et</button>
+    <button class="secondary" onclick="newGame()">Yeni Oyun</button>
+  </div>
+
   <div id="msg"></div>
-  <div class="stats">Deneme: <span id="tries">0</span></div>
+
+  <div class="stats">
+    <div class="stat">Deneme: <strong id="tries">0</strong></div>
+    <div class="stat">En İyi: <strong id="best">—</strong></div>
+    <div class="stat">Seri: <strong id="streak">0</strong></div>
+  </div>
+
+  <div class="history" id="history">
+    <h3>Geçmiş</h3>
+  </div>
+
+  <div class="footer">
+    <span>Enter ile tahmin yap</span>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Tema değiştir">🌙</button>
+  </div>
 </div>
+
 <script>
-  let secret, tries;
-  function reset(){ secret = Math.floor(Math.random()*100)+1; tries=0; document.getElementById('tries').textContent=0; document.getElementById('msg').textContent=''; document.getElementById('guess').value=''; }
-  function check(){
-    const g = parseInt(document.getElementById('guess').value);
-    if(isNaN(g)){ document.getElementById('msg').textContent='Bir sayı gir.'; return; }
-    tries++; document.getElementById('tries').textContent=tries;
-    if(g===secret){ document.getElementById('msg').textContent='🎉 Doğru! '+tries+' denemede bulundun.'; }
-    else if(g<secret){ document.getElementById('msg').textContent='⬆️ Daha büyük.'; }
-    else { document.getElementById('msg').textContent='⬇️ Daha küçük.'; }
+const MODES = {
+  easy:   { max:50,  limit:Infinity, label:'Kolay' },
+  normal: { max:100, limit:Infinity, label:'Normal' },
+  hard:   { max:200, limit:10, label:'Zor' },
+  extreme:{ max:500, limit:7,  label:'Extreme' }
+};
+let mode = 'normal', secret, tries, streak = 0, best = {}, history = [];
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+function load() {
+  try {
+    const b = JSON.parse(localStorage.getItem('guess_best') || '{}');
+    best = b;
+    streak = parseInt(localStorage.getItem('guess_streak') || '0', 10);
+    history = JSON.parse(localStorage.getItem('guess_history') || '[]');
+  } catch(e) {}
+  updateStats();
+  renderHistory();
+  applyTheme();
+}
+function save() {
+  localStorage.setItem('guess_best', JSON.stringify(best));
+  localStorage.setItem('guess_streak', String(streak));
+  localStorage.setItem('guess_history', JSON.stringify(history.slice(-20)));
+}
+function applyTheme() {
+  const dark = localStorage.getItem('guess_theme') !== 'light';
+  document.body.classList.toggle('light', !dark);
+  $('#themeToggle')?.textContent = dark ? '🌙' : '☀️';
+}
+function toggleTheme() {
+  const dark = document.body.classList.toggle('light');
+  localStorage.setItem('guess_theme', dark ? 'light' : 'dark');
+  applyTheme();
+}
+function setMode(m) {
+  mode = m;
+  $$('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode===m));
+  newGame();
+}
+function newGame() {
+  const {max} = MODES[mode];
+  secret = Math.floor(Math.random()*max)+1;
+  tries = 0;
+  $('#tries').textContent = 0;
+  $('#msg').textContent = '';
+  $('#guess').value = '';
+  $('#guess').max = max;
+  $('#guess').placeholder = `1-${max}`;
+  $('#guess').focus();
+  history = [];
+  renderHistory();
+}
+function check() {
+  const g = parseInt($('#guess').value);
+  const {max, limit, label} = MODES[mode];
+  if (isNaN(g) || g<1 || g>max) {
+    $('#msg').textContent = `1-${max} arası gir.`;
+    $('#guess').classList.add('shake');
+    setTimeout(()=>$('#guess').classList.remove('shake'),400);
+    return;
   }
-  reset();
+  tries++;
+  $('#tries').textContent = tries;
+  $('#guess').classList.add('pop');
+  setTimeout(()=>$('#guess').classList.remove('pop'),300);
+
+  let msg = '';
+  let cls = '';
+  if (g === secret) {
+    msg = `🎉 Doğru! ${tries} denemede (${label})`;
+    cls = 'correct';
+    streak++;
+    const key = mode;
+    if (!best[key] || tries < best[key]) {
+      best[key] = tries;
+      msg += ' 🏆 Yeni Rekor!';
+    }
+    confetti();
+  } else if (g < secret) {
+    msg = '⬆️ Daha büyük';
+    cls = 'low';
+  } else {
+    msg = '⬇️ Daha küçük';
+    cls = 'high';
+  }
+  $('#msg').textContent = msg;
+  history.push({guess:g, result:cls=== 'correct' ? '✓' : cls==='low' ? '↑' : '↓', class:cls});
+  renderHistory();
+  $('#guess').value = '';
+  $('#guess').focus();
+
+  if (tries >= limit && g !== secret) {
+    msg = `💀 Hakkın bitti! Sayı: ${secret}`;
+    $('#msg').textContent = msg;
+    streak = 0;
+  }
+  if (g !== secret) streak = 0;
+  updateStats();
+  save();
+}
+function updateStats() {
+  $('#streak').textContent = streak;
+  $('#best').textContent = best[mode] ? `${best[mode]} (${MODES[mode].label})` : '—';
+}
+function renderHistory() {
+  const h = $('#history');
+  h.innerHTML = '<h3>Geçmiş</h3>' + history.map((x,i)=>`<div class="history-item ${x.class}">#${i+1}: ${x.guess} → ${x.result}</div>`).join('');
+  h.scrollTop = h.scrollHeight;
+}
+function confetti() {
+  const emojis = ['🎉','🎊','✨','🏆','⭐','🌟'];
+  for(let i=0;i<30;i++){
+    const el=document.createElement('div');
+    el.className='confetti';
+    el.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    el.style.left=Math.random()*100+'vw';
+    el.style.animationDuration=2+Math.random()*2+'s';
+    el.style.fontSize=1+Math.random()+'rem';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),4000);
+  }
+}
+$('#guess').addEventListener('keydown', e=>{ if(e.key==='Enter') check(); });
+$$('.mode-btn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+load();
 </script>
 </body>
 </html>
