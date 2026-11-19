@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Sayı Tahmin Oyunu</title>
+<style>
+  body { font-family: sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; background:#1a1a2e; color:#eee; }
+  .card { background:#16213e; padding:2rem; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.4); text-align:center; max-width:400px; width:90%; }
+  h1 { margin-top:0; }
+  input { padding:.5rem; font-size:1rem; width:80%; border-radius:6px; border:none; }
+  button { padding:.5rem 1rem; font-size:1rem; margin-top:.5rem; border:none; border-radius:6px; background:#0f3460; color:#fff; cursor:pointer; }
+  button:hover { background:#e94560; }
+  #msg { margin-top:1rem; min-height:1.5em; }
+  .stats { margin-top:1rem; font-size:.9rem; opacity:.8; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎯 Sayı Tahmin Oyunu</h1>
+  <p>1 ile 100 arasında bir sayı tuttum. Tahmin et!</p>
+  <input type="number" id="guess" min="1" max="100" />
+  <br>
+  <button onclick="check()">Tahmin Et</button>
+  <button onclick="reset()">Yeni Oyun</button>
+  <div id="msg"></div>
+  <div class="stats">Deneme: <span id="tries">0</span></div>
+</div>
+<script>
+  let secret, tries;
+  function reset(){ secret = Math.floor(Math.random()*100)+1; tries=0; document.getElementById('tries').textContent=0; document.getElementById('msg').textContent=''; document.getElementById('guess').value=''; }
+  function check(){
+    const g = parseInt(document.getElementById('guess').value);
+    if(isNaN(g)){ document.getElementById('msg').textContent='Bir sayı gir.'; return; }
+    tries++; document.getElementById('tries').textContent=tries;
+    if(g===secret){ document.getElementById('msg').textContent='🎉 Doğru! '+tries+' denemede bulundun.'; }
+    else if(g<secret){ document.getElementById('msg').textContent='⬆️ Daha büyük.'; }
+    else { document.getElementById('msg').textContent='⬇️ Daha küçük.'; }
+  }
+  reset();
+</script>
+</body>
+</html>
